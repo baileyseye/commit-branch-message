@@ -15,13 +15,25 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        // Build against the IntelliJ IDEA installation present on this machine.
-        local(providers.gradleProperty("localIdePath").get())
+        // Compile against a published IntelliJ IDEA release, so the build is
+        // reproducible on any machine. Developers can still point the build at
+        // a local installation with -PlocalIdePath="C:/path/to/IntelliJ IDEA".
+        val localIdePath = providers.gradleProperty("localIdePath").orNull
+        if (localIdePath.isNullOrBlank()) {
+            // IntelliJ IDEA Community is no longer published as a separate
+            // distribution since 2025.3; the unified IDEA artifact is used.
+            intellijIdea("2026.2.4")
+        } else {
+            local(localIdePath)
+        }
 
         // Git API (git4idea) and the VCS module are required by the plugin.
         bundledPlugin("Git4Idea")
         bundledModule("com.intellij.modules.vcs")
     }
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -33,6 +45,10 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(21)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 intellijPlatform {

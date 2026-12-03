@@ -37,23 +37,21 @@ feature/JIRA-123-login
 ## Совместимость
 
 - Минимальная версия: **IntelliJ IDEA 2026.2 (build 262)**.
-- Проверено на установленной IDE: **IntelliJ IDEA 2026.2.4**
-  (build `262.11879.100`).
 - В `plugin.xml` указано `since-build="262"` без верхнего ограничения.
 - Плагин написан на Java, байткод Java 21; IDEA 2026.2 работает на JBR 25,
   поэтому дополнительных библиотек в поставку не входит.
+- Версия плагина (`version`) и `idea-version` подставляются Gradle при сборке,
+  поэтому в `plugin.xml` их дублировать не нужно.
 
 ## Сборка
 
-В проекте уже настроены пути под эту машину:
+Для запуска Gradle нужен JDK 17+ (через `JAVA_HOME` или `PATH`). JDK 25,
+которым компилируется плагин, Gradle скачает автоматически, если его нет
+в системе. Никаких путей к конкретной машине в проекте нет — сборка
+одинаково работает у любого разработчика и на CI.
 
-- `gradle.properties` → `localIdePath` указывает на
-  `C:/Program Files/JetBrains/IntelliJ IDEA 2025.3.1.1` — это папка, в которой
-  фактически лежит IDEA **2026.2.4**;
-- `org.gradle.java.home` указывает на JDK 25
-  (`C:/Users/f_sta/.jdks/corretto-25.0.5`).
-
-Сборка:
+Платформа компиляции — опубликованный релиз **IntelliJ IDEA 2026.2.4**,
+он скачивается из репозиториев JetBrains при первой сборке.
 
 ```powershell
 .\gradlew.bat buildPlugin
@@ -65,14 +63,28 @@ feature/JIRA-123-login
 build/distributions/commit-branch-message-1.0.0.zip
 ```
 
+Запуск тестов:
+
+```powershell
+.\gradlew.bat test
+```
+
 Запуск песочницы IDE:
 
 ```powershell
 .\gradlew.bat runIde
 ```
 
-Если IDE или JDK установлены в другие папки, поменяйте пути в
-`gradle.properties`.
+Если нужно собрать плагин против локально установленной IDE (например,
+проверить ещё не выпущенную версию), путь передаётся параметром и не попадает
+в репозиторий:
+
+```powershell
+.\gradlew.bat buildPlugin -PlocalIdePath="C:/Program Files/JetBrains/IntelliJ IDEA"
+```
+
+Этот же параметр выручает, если в вашей сети `download.jetbrains.com`
+недоступен и Gradle не может скачать платформу (например, отвечает HTTP 451).
 
 ## Установка
 
@@ -120,6 +132,9 @@ messageUi.component.caretPosition = branch.length + 1
 src/main/java/com/github/baileyseye/branchcommitmessage/
   BranchCommitMessageProvider.java   — провайдер и управление сообщением
   GitBranchResolver.java             — определение текущей ветки
+src/test/java/com/github/baileyseye/branchcommitmessage/
+  BranchCommitMessageProviderTest.java — тесты формата сообщения
 src/main/resources/META-INF/plugin.xml
+.github/workflows/build.yml          — CI: сборка и тесты
 build.gradle.kts
 ```
