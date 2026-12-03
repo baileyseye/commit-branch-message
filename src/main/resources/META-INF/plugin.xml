@@ -4,16 +4,43 @@
     <vendor>baileyseye</vendor>
 
     <description><![CDATA[
-        Prefills the commit message with the current Git branch name.
-        <br/>
-        The message is formatted as a Git subject followed by an empty line, and the caret
-        is placed on the line after that empty line, ready for the commit body.
+        <p><b>Prefills commit messages with the current Git branch name.</b></p>
+
+        <p>When you open the Commit tool window, the subject already contains the current
+        branch, the mandatory blank line is in place, and the caret is on the body line.</p>
+
+        <pre>
+Before                          After opening Commit
+┌──────────────────────┐        ┌──────────────────────────────┐
+│ Commit Message       │        │ Commit Message               │
+├──────────────────────┤        ├──────────────────────────────┤
+│                      │        │ feature/JIRA-123-login       │
+│                      │  ───►  │                              │
+│                      │        │ ▌                            │
+└──────────────────────┘        └──────────────────────────────┘
+        </pre>
+
+        <p>The generated message is:</p>
+
+        <pre>
+feature/JIRA-123-login   ← subject: the current branch
+                         ← blank line required by Git
+▌                        ← caret is here, ready for the commit body
+        </pre>
+
+        <p>Features:</p>
         <ul>
-            <li>Works in the Commit tool window and in the classic commit dialog.</li>
-            <li>Updates the message when the current Git branch changes, as long as the user
-                has not started editing the message.</li>
+            <li>Works in the new Commit tool window and in the classic commit dialog.</li>
+            <li>Updates the subject when the branch changes, as long as you have not
+                started editing the message.</li>
+            <li>Never overwrites a commit message you typed.</li>
             <li>Does nothing in detached HEAD state.</li>
+            <li>No background services, no network access, no telemetry.</li>
         </ul>
+
+        <p>Compatible with IntelliJ IDEA 2026.2 (build 262) and newer.</p>
+
+        <p><a href="https://github.com/baileyseye/commit-branch-message">Source code and documentation</a></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

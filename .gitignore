@@ -4,3 +4,13 @@ build/
 .idea/
 *.iml
 out/
+
+# Signing keys and local secrets — never commit these.
+certificate/
+*.pem
+*.crt
+*.key
+*.p12
+*.jks
+.env
+local.properties

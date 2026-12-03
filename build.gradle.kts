@@ -58,6 +58,15 @@ intellijPlatform {
         name = "Branch Commit Message"
         version = project.version.toString()
 
+        changeNotes = """
+            <ul>
+                <li>Initial release.</li>
+                <li>Prefills the commit message with the current Git branch name.</li>
+                <li>Adds the mandatory blank line and places the caret on the body line.</li>
+                <li>Refreshes the subject when the branch changes until you start editing.</li>
+            </ul>
+        """.trimIndent()
+
         ideaVersion {
             // IntelliJ IDEA 2026.2 (build 262) and newer.
             sinceBuild = "262"
@@ -65,6 +74,18 @@ intellijPlatform {
 
         vendor {
             name = "baileyseye"
+            url = "https://github.com/baileyseye/commit-branch-message"
         }
+    }
+
+    signing {
+        certificateChain = providers.environmentVariable("CERTIFICATE_CHAIN")
+        privateKey = providers.environmentVariable("PRIVATE_KEY")
+        password = providers.environmentVariable("PRIVATE_KEY_PASSWORD")
+    }
+
+    publishing {
+        token = providers.environmentVariable("PUBLISH_TOKEN")
+        channels = listOf("default")
     }
 }

@@ -1,140 +1,202 @@
 # Branch Commit Message
 
-Плагин для IntelliJ IDEA, который автоматически подставляет имя текущей Git-ветки
-в сообщение коммита.
+<p align="center">
+  <img src="docs/marketplace/logo-512.png" width="128" height="128" alt="Branch Commit Message logo">
+</p>
 
-## Как это выглядит
+Prefills the commit message with the name of the current Git branch.
 
-При открытии окна **Commit** поле сообщения заполняется так:
+Stop copying the branch name from the Git tool window. When the Commit tool window
+opens, the subject is already there, the required blank line is in place, and the
+caret is on the body line.
+
+## How it works
 
 ```text
-feature/JIRA-123-login
-
-|  ← курсор находится здесь, на строке тела коммита
+Before                          After opening Commit
+┌──────────────────────┐        ┌──────────────────────────────┐
+│ Commit Message       │        │ Commit Message               │
+├──────────────────────┤        ├──────────────────────────────┤
+│                      │        │ feature/JIRA-123-login       │
+│                      │  ───►  │                              │
+│                      │        │ ▌                            │
+└──────────────────────┘        └──────────────────────────────┘
 ```
 
-То есть:
+The generated message is:
 
-1. Первая строка — имя ветки (subject).
-2. Вторая строка — обязательная пустая строка.
-3. Третья строка — место для описания (body), туда сразу ставится каретка.
+```text
+feature/JIRA-123-login   ← subject: the current branch
+                         ← blank line required by Git
+▌                        ← caret is here, ready for the commit body
+```
 
-Именно такой формат Git использует для разделения заголовка и тела коммита.
-Если ничего не дописывать, в коммит уйдёт только имя ветки: платформа
-обрезает завершающие переводы строк.
+If you do not add anything, Git receives only the branch name as the subject.
+The platform trims the trailing blank line.
 
-## Поведение
+## Features
 
-- Работает в новом окне **Commit** и в классическом диалоге коммита.
-- При смене ветки сообщение обновляется, если пользователь ещё не начал
-  редактировать его (поле пустое или содержит только автоматически
-  подставленное имя ветки).
-- Если пользователь уже написал своё сообщение, плагин не затирает его.
-- В состоянии detached HEAD (нет текущей ветки) сообщение не заполняется.
-- Если в проекте несколько Git-репозиториев, берётся репозиторий в корне
-  проекта, иначе первый найденный.
+- Works in the new Commit tool window and in the classic commit dialog.
+- Formats the message as `branch + "\n\n"` and places the caret on the body line.
+- Updates the subject when you switch branches, as long as you have not started
+  editing the message.
+- Never overwrites a commit message you typed.
+- Does nothing in detached HEAD state.
+- Handles projects with multiple Git repositories: the repository at the project
+  root is used, otherwise the first repository.
+- No background services, no network access, no telemetry.
 
-## Совместимость
+## Compatibility
 
-- Минимальная версия: **IntelliJ IDEA 2026.2 (build 262)**.
-- В `plugin.xml` указано `since-build="262"` без верхнего ограничения.
-- Плагин написан на Java, байткод Java 21; IDEA 2026.2 работает на JBR 25,
-  поэтому дополнительных библиотек в поставку не входит.
-- Версия плагина (`version`) и `idea-version` подставляются Gradle при сборке,
-  поэтому в `plugin.xml` их дублировать не нужно.
+- IntelliJ IDEA **2026.2 (build 262)** and newer.
+- Java 21 bytecode; IntelliJ IDEA 2026.2 runs on JBR 25, so the plugin has no
+  extra runtime dependencies.
+- The plugin uses the bundled `Git4Idea` plugin and the `com.intellij.modules.vcs`
+  module.
 
-## Сборка
+## Installation
 
-Для запуска Gradle нужен JDK 17+ (через `JAVA_HOME` или `PATH`). JDK 25,
-которым компилируется плагин, Gradle скачает автоматически, если его нет
-в системе. Никаких путей к конкретной машине в проекте нет — сборка
-одинаково работает у любого разработчика и на CI.
+### From JetBrains Marketplace
 
-Платформа компиляции — опубликованный релиз **IntelliJ IDEA 2026.2.4**,
-он скачивается из репозиториев JetBrains при первой сборке.
+Once the plugin is published:
+
+1. Open **Settings → Plugins → Marketplace**.
+2. Search for **Branch Commit Message**.
+3. Click **Install** and restart the IDE if asked.
+
+### From a ZIP file
+
+1. Build the plugin or download a release ZIP.
+2. Open **Settings → Plugins**.
+3. Click the gear icon → **Install Plugin from Disk...**
+4. Select `build/distributions/commit-branch-message-1.0.0.zip`.
+5. Restart the IDE.
+
+## Usage
+
+1. Open a Git repository and check out a branch, for example
+   `feature/JIRA-123-login`.
+2. Change a file and open the Commit tool window (`Alt+0`).
+3. The message field already contains the branch name, a blank line, and the
+   caret on the third line.
+4. Type the commit body if needed and commit.
+
+## Build from source
+
+Requirements:
+
+- JDK 17 or newer to run Gradle (set `JAVA_HOME` or put it on `PATH`).
+- JDK 25, which Gradle downloads automatically when needed.
+- No local IntelliJ IDEA installation is required.
+
+Build and test:
 
 ```powershell
-.\gradlew.bat buildPlugin
+.\gradlew.bat test buildPlugin
 ```
 
-Готовый ZIP:
+The plugin ZIP is written to:
 
 ```text
 build/distributions/commit-branch-message-1.0.0.zip
 ```
 
-Запуск тестов:
-
-```powershell
-.\gradlew.bat test
-```
-
-Запуск песочницы IDE:
+Run a sandbox IDE:
 
 ```powershell
 .\gradlew.bat runIde
 ```
 
-Если нужно собрать плагин против локально установленной IDE (например,
-проверить ещё не выпущенную версию), путь передаётся параметром и не попадает
-в репозиторий:
+### Building against a local IDE
+
+Developers can compile against an installed IntelliJ IDEA without changing the
+project, for example to test an unreleased build:
 
 ```powershell
 .\gradlew.bat buildPlugin -PlocalIdePath="C:/Program Files/JetBrains/IntelliJ IDEA"
 ```
 
-Этот же параметр выручает, если в вашей сети `download.jetbrains.com`
-недоступен и Gradle не может скачать платформу (например, отвечает HTTP 451).
+The same parameter helps when `download.jetbrains.com` is not reachable from your
+network and Gradle cannot download the platform (for example, HTTP 451).
 
-## Установка
+## Publishing
 
-1. `Settings → Plugins`.
-2. Шестерёнка → **Install Plugin from Disk...**
-3. Выберите `build/distributions/commit-branch-message-1.0.0.zip`.
-4. Перезапустите IDE.
+The project is prepared for the JetBrains Marketplace:
 
-Проверка: откройте Git-репозиторий, переключитесь на ветку
-`feature/JIRA-123-login`, измените файл и откройте окно Commit (`Alt+0`).
-Поле сообщения должно содержать имя ветки, пустую строку и каретку на
-третьей строке.
+- `docs/PUBLISHING.md` — step-by-step free publishing guide.
+- `MARKETPLACE.md` — ready-to-paste listing text, tags, and description.
+- `CHANGELOG.md` — release notes.
+- Plugin logo: `src/main/resources/META-INF/pluginIcon.svg` and
+  `pluginIcon_dark.svg`.
+- Store logo: `docs/marketplace/logo-512.png`.
+- Feature preview for the Marketplace Media section:
+  `docs/marketplace/how-it-works-1200x760.png` (generated by
+  `scripts/generate-marketplace-preview.ps1`).
 
-## Как реализовано
+Signing and upload are configured through environment variables:
 
-- Регистрируется расширение `com.intellij.vcs.commitMessageProvider`
-  (`BranchCommitMessageProvider`).
-- Плагин реализует `DelayedCommitMessageProvider`: платформа отдаёт ему
-  `CommitMessageUi` и `Disposable` при создании панели коммита.
-- Начальное сообщение возвращается из `getCommitMessage` в виде
-  `branch + "\n\n"`.
-- Каретка ставится через `CommitMessage.getEditorField()` и
-  `EditorTextField.setCaretPosition(...)`.
-- Смена ветки отслеживается по `GitRepository.GIT_REPO_STATE_CHANGE`.
-- Обновления UI выполняются в EDT через `ApplicationManager.invokeLater`.
+| Variable | Purpose |
+| --- | --- |
+| `CERTIFICATE_CHAIN` | Contents of the signing certificate chain (`chain.crt`) |
+| `PRIVATE_KEY` | Contents of the private key (`private.pem`) |
+| `PRIVATE_KEY_PASSWORD` | Password for the private key, if it is encrypted |
+| `PUBLISH_TOKEN` | JetBrains Marketplace permanent token |
 
-### Про смещение каретки
+Build a signed plugin:
 
-В описании задачи было:
-
-```kotlin
-messageUi.component.caretPosition = branch.length + 1
+```powershell
+.\gradlew.bat signPlugin
 ```
 
-При тексте `branch + "\n\n"` смещение `branch.length + 1` попадает **на
-пустую строку** (перед вторым переводом строки). Если начать там печатать,
-тело коммита окажется сразу под заголовком, и обязательная пустая строка
-исчезнет. Поэтому плагин ставит каретку в конец документа
-(`branch.length + 2` на Unix-переводах строк), то есть **после** пустой
-строки. Это соответствует и текстовому требованию, и правилам Git.
+Publish a new version after the first manual upload:
 
-## Структура проекта
+```powershell
+.\gradlew.bat publishPlugin
+```
+
+## Project structure
 
 ```text
 src/main/java/com/github/baileyseye/branchcommitmessage/
-  BranchCommitMessageProvider.java   — провайдер и управление сообщением
-  GitBranchResolver.java             — определение текущей ветки
-src/test/java/com/github/baileyseye/branchcommitmessage/
-  BranchCommitMessageProviderTest.java — тесты формата сообщения
-src/main/resources/META-INF/plugin.xml
-.github/workflows/build.yml          — CI: сборка и тесты
+  BranchCommitMessageProvider.java      provider and commit UI controller
+  GitBranchResolver.java                current branch resolution
+src/main/resources/META-INF/
+  plugin.xml                            plugin descriptor
+  pluginIcon.svg                        plugin logo for light themes
+  pluginIcon_dark.svg                   plugin logo for dark themes
+src/test/java/...                       JUnit tests for message formatting
+docs/PUBLISHING.md                      publishing guide
+docs/marketplace/                       store logos
+MARKETPLACE.md                          marketplace listing kit
+CHANGELOG.md                            release notes
+.github/workflows/build.yml             CI build and tests
 build.gradle.kts
 ```
+
+## How it is implemented
+
+- Registers the `com.intellij.vcs.commitMessageProvider` extension
+  (`BranchCommitMessageProvider`).
+- Implements `DelayedCommitMessageProvider`, so the platform supplies the
+  `CommitMessageUi` and a `Disposable` when the commit panel is created.
+- Returns `branch + "\n\n"` from `getCommitMessage`.
+- Moves the caret with `CommitMessage.getEditorField()` and
+  `EditorTextField.setCaretPosition(...)`.
+- Tracks branch changes through `GitRepository.GIT_REPO_STATE_CHANGE`.
+- Runs UI updates on the EDT with `ApplicationManager.invokeLater`.
+
+### About the caret position
+
+The original task used `branch.length + 1`. With the text `branch + "\n\n"`, that
+offset lands on the empty line, before the second newline. Typing there would put
+the body directly under the subject and remove the mandatory blank line. This
+plugin places the caret at the end of the document instead, after the blank line.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Links
+
+- Source code: <https://github.com/baileyseye/commit-branch-message>
+- Issues: <https://github.com/baileyseye/commit-branch-message/issues>
