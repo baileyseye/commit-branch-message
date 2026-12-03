@@ -10,7 +10,7 @@ For the publishing process itself, see [docs/PUBLISHING.md](docs/PUBLISHING.md).
 | Name | Branch Commit Message |
 | Tagline | Prefills commit messages with the current Git branch name. |
 | Category | Version Control |
-| Tags | `Git`, `VCS`, `Commit`, `Branch` |
+| Tags | `VCS` |
 | License | MIT |
 | Pricing | Free |
 | Compatibility | IntelliJ IDEA 2026.2 (build 262) and newer |

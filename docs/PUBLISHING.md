@@ -136,7 +136,7 @@ Install Plugin from Disk...** and check that the plugin works before uploading.
    | License | MIT |
    | Source code URL | https://github.com/baileyseye/commit-branch-message |
    | Category | Version Control |
-   | Tags | `Git`, `VCS`, `Commit`, `Branch` |
+   | Tags | `VCS` |
    | Pricing | **Free** |
    | Release channel | `default` (Stable) |
    | Contains ads | No |
