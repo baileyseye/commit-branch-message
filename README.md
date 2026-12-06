@@ -32,12 +32,16 @@ feature/JIRA-123-login   ← subject: the current branch
 If you do not add a body, Git receives only the branch name as the subject.
 The platform trims the trailing blank line.
 
+The plugin offers the branch name only once, when you first open Commit on a
+branch. After that the message belongs to you: what you type — or the fact that
+you cleared it — is remembered per branch and restored when you switch back.
+
 ## Features
 
 - Works in the new Commit tool window and in the classic commit dialog.
-- Updates the subject when the branch changes, as long as you have not started
-  editing the message.
-- Never overwrites a commit message you typed.
+- Inserts the branch name and the caret only once, when a branch is first visited.
+- Remembers what you typed per branch and restores it when you switch back.
+- Remembers an intentionally emptied message and never fills the branch name back in.
 - Does nothing in detached HEAD state.
 - Handles projects with multiple Git repositories.
 - No background services, no network access, no telemetry.

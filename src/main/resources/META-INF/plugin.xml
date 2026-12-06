@@ -31,9 +31,11 @@ feature/JIRA-123-login   ← subject: the current branch
         <p>Features:</p>
         <ul>
             <li>Works in the new Commit tool window and in the classic commit dialog.</li>
-            <li>Updates the subject when the branch changes, as long as you have not
-                started editing the message.</li>
-            <li>Never overwrites a commit message you typed.</li>
+            <li>Inserts the branch name and the caret only once, when a branch is first
+                visited.</li>
+            <li>Remembers what you typed per branch and restores it when you switch back.</li>
+            <li>Remembers an intentionally emptied message and never fills the branch name
+                back in.</li>
             <li>Does nothing in detached HEAD state.</li>
             <li>No background services, no network access, no telemetry.</li>
         </ul>

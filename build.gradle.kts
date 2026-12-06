@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.github.baileyseye"
-version = "1.0.0"
+version = "1.1.1"
 
 repositories {
     mavenCentral()
@@ -60,10 +60,9 @@ intellijPlatform {
 
         changeNotes = """
             <ul>
-                <li>Initial release.</li>
-                <li>Prefills the commit message with the current Git branch name.</li>
-                <li>Adds the mandatory blank line and places the caret on the body line.</li>
-                <li>Refreshes the subject when the branch changes until you start editing.</li>
+                <li>Clearing the commit message is respected: the branch name is not inserted again.</li>
+                <li>The branch name and the caret are inserted only once, when a branch is first visited.</li>
+                <li>Drafts and intentionally empty messages are kept per branch.</li>
             </ul>
         """.trimIndent()
 

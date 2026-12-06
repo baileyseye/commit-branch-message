@@ -58,9 +58,9 @@ feature/JIRA-123-login   ← subject: the current branch
 ### Features
 
 - Works in the new Commit tool window and in the classic commit dialog.
-- Updates the subject when the branch changes, as long as you have not started
-  editing the message.
-- Never overwrites a commit message you typed.
+- Inserts the branch name and the caret only once, when a branch is first visited.
+- Remembers what you typed per branch and restores it when you switch back.
+- Remembers an intentionally emptied message and never fills the branch name back in.
 - Does nothing in detached HEAD state.
 - Handles projects with multiple Git repositories.
 - No background services, no network access, no telemetry.
@@ -84,6 +84,18 @@ https://github.com/baileyseye/commit-branch-message
 MIT.
 
 ---
+
+## What's new (1.1.1)
+
+- Clearing the commit message is respected: the branch name is not inserted again.
+- The branch name and the caret are inserted only once, when a branch is first
+  visited.
+- Drafts and intentionally empty messages are kept per branch.
+
+## What's new (1.1.0)
+
+- Commit messages are remembered per branch and restored when you switch back.
+- A message you typed is never lost.
 
 ## What's new (1.0.0)
 

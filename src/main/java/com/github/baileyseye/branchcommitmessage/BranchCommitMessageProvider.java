@@ -28,6 +28,15 @@ import java.util.Objects;
  *
  * <p>The message is {@code branch + "\n\n"}: a subject line, a mandatory blank line,
  * and an empty body line. The caret is moved to the end, i.e. onto the body line.</p>
+ *
+ * <p>The plugin only helps once per branch. The generated message is inserted when a
+ * branch is visited for the first time; after that the text belongs to the user:</p>
+ * <ul>
+ *     <li>a message the user typed is kept per branch and restored on return;</li>
+ *     <li>an emptied message is remembered as empty and is never filled again;</li>
+ *     <li>switching to a branch with no history inserts the branch name and the caret
+ *     once, so a new branch starts with the familiar subject.</li>
+ * </ul>
  */
 public final class BranchCommitMessageProvider implements DelayedCommitMessageProvider {
 
@@ -35,7 +44,16 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
     public @Nullable String getCommitMessage(@NotNull LocalChangeList changeList,
                                               @NotNull Project project) {
         String branch = GitBranchResolver.resolve(project);
-        return branch == null ? null : formatMessage(branch);
+        if (branch == null) {
+            return null;
+        }
+
+        String savedMessage = project.getService(BranchCommitMessageStore.class).findMessage(branch);
+        if (savedMessage == null) {
+            return formatMessage(branch);
+        }
+        // An empty saved message means the user cleared it on purpose: keep it empty.
+        return savedMessage.isBlank() ? null : savedMessage;
     }
 
     @Override
@@ -50,6 +68,14 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
         // Subject, blank line, and an empty body line. Git uses the blank line
         // to separate the commit subject from the commit body.
         return branch + "\n\n";
+    }
+
+    /**
+     * Tells whether the text is the subject the plugin generates for the branch,
+     * with or without the trailing blank lines the platform may trim.
+     */
+    static boolean isGeneratedMessage(@NotNull String text, @NotNull String branch) {
+        return text.equals(formatMessage(branch)) || text.equals(branch);
     }
 
     private static @Nullable EditorTextField findEditorField(@NotNull CommitMessageUi commitUi) {
@@ -67,14 +93,12 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
         private final Project project;
         private final CommitMessageUi commitUi;
         private final @Nullable EditorTextField editorField;
+        private final BranchCommitMessageStore store;
 
-        /**
-         * Branch name that this plugin last wrote into the message editor.
-         * Used to distinguish our own prefilled text from text typed by the user.
-         */
-        private @Nullable String lastAutoBranch;
+        /** Branch whose message is currently shown in the commit UI. */
+        private @Nullable String currentBranch;
 
-        /** Prevents our own setText() call from being treated as a provider update. */
+        /** Prevents our own setText() call from being treated as a user edit. */
         private boolean applying;
 
         /** Set when the commit message policy owning this UI is disposed. */
@@ -87,6 +111,7 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
             this.project = project;
             this.commitUi = commitUi;
             this.editorField = editorField;
+            this.store = project.getService(BranchCommitMessageStore.class);
 
             Disposer.register(disposable, () -> disposed = true);
 
@@ -111,7 +136,7 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
         }
 
         private void start() {
-            lastAutoBranch = GitBranchResolver.resolve(project);
+            currentBranch = GitBranchResolver.resolve(project);
 
             installDocumentListener();
 
@@ -129,20 +154,35 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
             if (branch == null) {
                 return;
             }
+            currentBranch = branch;
 
-            lastAutoBranch = branch;
             String currentText = commitUi.getText();
-            if (currentText.isBlank()) {
-                // Git repositories may not have been initialized when the provider
-                // was queried. Fill the message as soon as the branch is known.
-                applyBranch(branch);
-            } else if (branch.equals(currentText)) {
-                // The provider already put the branch into the message; only place
-                // the caret after the mandatory blank line.
-                moveCaretToEnd();
+            String savedMessage = store.findMessage(branch);
+            if (savedMessage != null) {
+                if (savedMessage.isBlank()) {
+                    // The user removed the message on this branch on purpose.
+                    if (!currentText.isBlank()) {
+                        applyMessage("");
+                    }
+                    return;
+                }
+                if (!savedMessage.equals(currentText)) {
+                    applyMessage(savedMessage);
+                } else {
+                    moveCaretToEnd();
+                }
+                return;
             }
-            // Any other non-empty text belongs to the user (for example a Git
-            // commit template). Do not overwrite it.
+
+            // The branch has no history yet: help once.
+            if (currentText.isBlank()) {
+                applyBranch(branch);
+            } else if (isGeneratedMessage(currentText, branch)) {
+                moveCaretToEnd();
+            } else {
+                // A message restored by the platform becomes the branch's draft.
+                store.rememberMessage(branch, currentText);
+            }
         }
 
         private void scheduleBranchRefresh() {
@@ -155,29 +195,33 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
             }
 
             String branch = GitBranchResolver.resolve(project);
-            if (branch == null || branch.equals(lastAutoBranch)) {
+            if (branch == null || branch.equals(currentBranch)) {
+                // Same branch (fetch, commit, index update): keep the message as is.
                 return;
             }
+            currentBranch = branch;
 
-            String currentText = commitUi.getText();
-            if (currentText.isBlank() || isOurAutoMessage(currentText)) {
+            String savedMessage = store.findMessage(branch);
+            if (savedMessage == null) {
+                // A branch visited for the first time: offer the generated subject.
                 applyBranch(branch);
+            } else if (savedMessage.isBlank()) {
+                // The user cleared the message here; do not put the branch name back.
+                applyMessage("");
+            } else {
+                applyMessage(savedMessage);
             }
-            // If the user has started writing the commit message, do not destroy
-            // their work on a branch switch.
-        }
-
-        private boolean isOurAutoMessage(@NotNull String text) {
-            return lastAutoBranch != null && lastAutoBranch.equals(text);
         }
 
         private void applyBranch(@NotNull String branch) {
-            String message = formatMessage(branch);
+            applyMessage(formatMessage(branch));
+        }
+
+        private void applyMessage(@NotNull String message) {
             boolean previousApplying = applying;
             applying = true;
             try {
                 commitUi.setText(message);
-                lastAutoBranch = branch;
                 moveCaretToEnd();
             } finally {
                 applying = previousApplying;
@@ -200,29 +244,34 @@ public final class BranchCommitMessageProvider implements DelayedCommitMessagePr
             editorField.addDocumentListener(new DocumentListener() {
                 @Override
                 public void documentChanged(@NotNull DocumentEvent event) {
-                    if (applying || event.getOffset() != 0 || event.getOldLength() == 0) {
+                    if (applying) {
                         return;
                     }
-
-                    int documentLength = editorField.getDocument().getTextLength();
-                    if (event.getNewLength() != documentLength) {
-                        return;
-                    }
-
-                    // The platform replaces the whole message after a commit or
-                    // when it restores the default message. Put the caret back
-                    // after the blank line, but only if the restored text is ours.
-                    ApplicationManager.getApplication().invokeLater(() -> {
-                        if (isDisposed()) {
-                            return;
-                        }
-                        String currentText = commitUi.getText();
-                        if (lastAutoBranch != null && lastAutoBranch.equals(currentText)) {
-                            moveCaretToEnd();
-                        }
-                    });
+                    rememberCurrentMessage();
                 }
             });
+        }
+
+        /**
+         * Saves the current text as the state of the current branch. A blank message
+         * is stored as an explicit "empty" state, so the plugin knows the user does
+         * not want the branch name back.
+         */
+        private void rememberCurrentMessage() {
+            if (currentBranch == null) {
+                return;
+            }
+
+            String currentText = commitUi.getText();
+            if (currentText.isBlank()) {
+                store.rememberMessage(currentBranch, "");
+            } else if (isGeneratedMessage(currentText, currentBranch)) {
+                // The untouched generated subject is not a draft: it can always be
+                // recreated from the branch name.
+                store.forgetMessage(currentBranch);
+            } else {
+                store.rememberMessage(currentBranch, currentText);
+            }
         }
 
         private boolean isDisposed() {
