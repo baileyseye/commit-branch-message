@@ -10,27 +10,14 @@ the blank line Git expects is already there, and the caret is on the body line.
 
 ## How it works
 
-```text
-Before                          After opening Commit
-┌──────────────────────┐        ┌──────────────────────────────┐
-│ Commit Message       │        │ Commit Message               │
-├──────────────────────┤        ├──────────────────────────────┤
-│                      │        │ feature/JIRA-123-login       │
-│                      │  ───►  │                              │
-│                      │        │ ▌                            │
-└──────────────────────┘        └──────────────────────────────┘
-```
+<p align="center">
+  <img src="docs/marketplace/before-after.gif" width="100%" alt="Before: an empty commit message. After opening Commit: the current branch is the subject, a blank line follows, and the caret is on the body line.">
+</p>
 
-The generated message is:
-
-```text
-feature/JIRA-123-login   ← subject: the current branch
-                         ← blank line required by Git
-▌                        ← caret is here, ready for the commit body
-```
-
-If you do not add a body, Git receives only the branch name as the subject.
-The platform trims the trailing blank line.
+The subject is the current branch, the blank line required by Git is already
+there, and the caret waits on the body line. If you do not add a body, Git
+receives only the branch name as the subject; the platform trims the trailing
+blank line.
 
 The plugin offers the branch name only once, when you first open Commit on a
 branch. After that the message belongs to you: what you type — or the fact that

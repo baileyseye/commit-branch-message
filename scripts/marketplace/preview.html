@@ -1,0 +1,495 @@
+<!doctype html>
+<!--
+  Source template for scripts/generate-marketplace-preview.ps1.
+  The script copies this file into build/marketplace-preview, downloads the
+  fonts, adds the plugin logo, and renders the static PNG and the GIF.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Branch Commit Message - before and after</title>
+<style>
+  @font-face {
+    font-family: 'Inter';
+    src: url('fonts/Inter-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Inter';
+    src: url('fonts/Inter-Medium.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Inter';
+    src: url('fonts/Inter-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Roboto Mono';
+    src: url('fonts/RobotoMono-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Roboto Mono';
+    src: url('fonts/RobotoMono-Medium.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+  }
+
+  :root {
+    --page: #0c0e11;
+    --panel: #1e1f22;
+    --panel-head: #24262a;
+    --panel-border: #363a41;
+    --hairline: #25292e;
+    --ink: #e8eaed;
+    --ink-2: #a7adb6;
+    --muted: #7a8089;
+    --faint: #6e747d;
+    --placeholder: #7a8089;
+    --green: #21d789;
+    --green-soft: rgba(33, 215, 137, 0.11);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 1200px;
+    height: 760px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--page);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage {
+    position: relative;
+    width: 1200px;
+    height: 760px;
+    padding: 54px 64px 0;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 18px;
+  }
+
+  .eyebrow {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.2px;
+  }
+
+  .brand img {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: block;
+  }
+
+  h1 {
+    margin: 20px 0 0;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    color: var(--ink);
+  }
+
+  .lead {
+    margin: 10px 0 0;
+    max-width: 900px;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  .rule {
+    height: 1px;
+    margin-top: 26px;
+    background: var(--hairline);
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 448px 176px 448px;
+    align-items: start;
+    margin-top: 24px;
+  }
+
+  .state-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 1.8px;
+    color: var(--muted);
+  }
+
+  .state-after .state-label {
+    color: var(--green);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex: none;
+  }
+
+  .field {
+    position: relative;
+    height: 300px;
+    margin-top: 14px;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+
+  .field-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--panel-border);
+    background: var(--panel-head);
+    font-size: 13px;
+    font-weight: 500;
+    color: #c6cad1;
+  }
+
+  .field-head svg {
+    display: block;
+    flex: none;
+  }
+
+  .field-body {
+    position: relative;
+    height: 255px;
+    padding: 22px 24px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 44px;
+    color: var(--ink);
+  }
+
+  .line {
+    height: 44px;
+    white-space: pre;
+  }
+
+  .placeholder {
+    color: var(--placeholder);
+  }
+
+  .typed {
+    position: absolute;
+    inset: 22px 24px auto;
+    opacity: 1;
+  }
+
+  .typed-line {
+    height: 44px;
+    white-space: pre;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 3px;
+    height: 28px;
+    margin-left: 2px;
+    vertical-align: -6px;
+    background: var(--green);
+  }
+
+  .caption {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-top: 150px;
+    color: var(--green);
+  }
+
+  .arrow svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .arrow span {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .anatomy {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    top: 612px;
+    border-top: 1px solid var(--hairline);
+    padding-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 24px;
+  }
+
+  .item-key {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+  }
+
+  .item-key .num {
+    color: var(--green);
+    margin-right: 10px;
+  }
+
+  .item-value {
+    margin-top: 9px;
+    font-size: 17px;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+
+  .footer {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    bottom: 26px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--faint);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="topbar">
+    <div class="eyebrow">COMMIT TOOL WINDOW</div>
+    <div class="brand">
+      <img src="logo-40.png" alt="">
+      <span>Branch Commit Message</span>
+    </div>
+  </div>
+
+  <h1>Before and after opening Commit</h1>
+  <p class="lead">The subject is your branch, the blank line is already there, and the caret waits on the body line.</p>
+
+  <div class="rule"></div>
+
+  <div class="compare">
+    <div class="state state-before">
+      <div class="state-label">BEFORE</div>
+      <div class="field">
+        <div class="field-head">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 2.5v11" stroke="#7a8089" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4 9.5c0-2.2 1.8-4 4-4h1.5" stroke="#7a8089" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="4" cy="2.5" r="1.7" fill="#24262a" stroke="#7a8089" stroke-width="1.5"/>
+            <circle cx="4" cy="13.5" r="1.7" fill="#24262a" stroke="#7a8089" stroke-width="1.5"/>
+            <circle cx="10.5" cy="5.5" r="1.5" fill="#7a8089"/>
+          </svg>
+          <span>Commit Message</span>
+        </div>
+        <div class="field-body">
+          <div class="line placeholder">Commit message</div>
+          <div class="line"></div>
+          <div class="line"></div>
+        </div>
+      </div>
+      <div class="caption">Empty message field.</div>
+    </div>
+
+    <div class="arrow">
+      <svg width="120" height="24" viewBox="0 0 120 24" fill="none" aria-hidden="true">
+        <path d="M2 12h106" stroke="#21d789" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M101 5l7 7-7 7" stroke="#21d789" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>open Commit</span>
+    </div>
+
+    <div class="state state-after">
+      <div class="state-label"><span class="dot"></span>AFTER OPENING COMMIT</div>
+      <div class="field">
+        <div class="field-head">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 2.5v11" stroke="#21d789" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4 9.5c0-2.2 1.8-4 4-4h1.5" stroke="#21d789" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="4" cy="2.5" r="1.7" fill="#24262a" stroke="#21d789" stroke-width="1.5"/>
+            <circle cx="4" cy="13.5" r="1.7" fill="#24262a" stroke="#21d789" stroke-width="1.5"/>
+            <circle cx="10.5" cy="5.5" r="1.5" fill="#21d789"/>
+          </svg>
+          <span>Commit Message</span>
+        </div>
+        <div class="field-body">
+          <div class="line placeholder" id="placeholder">Commit message</div>
+          <div class="typed" id="typed"></div>
+        </div>
+      </div>
+      <div class="caption" id="after-caption">Subject and caret are in place.</div>
+    </div>
+  </div>
+
+  <div class="anatomy">
+    <div class="item">
+      <div class="item-key"><span class="num">01</span>SUBJECT</div>
+      <div class="item-value">The current Git branch</div>
+    </div>
+    <div class="item">
+      <div class="item-key"><span class="num">02</span>BLANK LINE</div>
+      <div class="item-value">Required by Git before the body</div>
+    </div>
+    <div class="item">
+      <div class="item-key"><span class="num">03</span>CARET</div>
+      <div class="item-value">On the body line, ready to type</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Works in the Commit tool window and the classic commit dialog.</span>
+    <span>No configuration required.</span>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const t = Number(params.get('t') || 0);
+  const BRANCH = 'feature/JIRA-123-login';
+  const BODY = 'handle redirect after login';
+
+  const TYPE_START = 900;
+  const TYPE_END = 2100;
+  const BODY_START = 3000;
+  const BODY_END = 4400;
+  const HOLD_END = 7000;
+  const TYPE_FADE_END = 7300;
+  const PLACEHOLDER_FADE_END = 7500;
+
+  const placeholder = document.getElementById('placeholder');
+  const typed = document.getElementById('typed');
+  const afterCaption = document.getElementById('after-caption');
+
+  const caret = () => '<span class="caret"></span>';
+  const line = (text, cursor) => '<div class="typed-line">' + text + (cursor || '') + '</div>';
+
+  if (t < TYPE_START) {
+    placeholder.style.opacity = '1';
+    typed.innerHTML = '';
+    afterCaption.textContent = 'The same field, still empty.';
+  } else if (t < TYPE_END) {
+    const progress = (t - TYPE_START) / (TYPE_END - TYPE_START);
+    const chars = Math.min(BRANCH.length, Math.max(1, Math.ceil(progress * BRANCH.length)));
+    placeholder.style.opacity = '0';
+    typed.style.opacity = '1';
+    typed.innerHTML =
+      line(BRANCH.slice(0, chars), caret()) +
+      line('') +
+      line('');
+    afterCaption.textContent = 'Inserting the branch name.';
+  } else if (t < BODY_START) {
+    const visible = Math.floor((t - TYPE_END) / 480) % 2 === 0;
+    placeholder.style.opacity = '0';
+    typed.style.opacity = '1';
+    typed.innerHTML =
+      line(BRANCH) +
+      line('') +
+      line('', visible ? caret() : '');
+    afterCaption.textContent = 'The caret moves to the body line.';
+  } else if (t < BODY_END) {
+    const progress = (t - BODY_START) / (BODY_END - BODY_START);
+    const chars = Math.min(BODY.length, Math.max(1, Math.ceil(progress * BODY.length)));
+    placeholder.style.opacity = '0';
+    typed.style.opacity = '1';
+    typed.innerHTML =
+      line(BRANCH) +
+      line('') +
+      line(BODY.slice(0, chars), caret());
+    afterCaption.textContent = 'You type the commit body.';
+  } else {
+    const visible = Math.floor((t - BODY_END) / 480) % 2 === 0;
+    const caretHtml = t <= HOLD_END && visible ? caret() : '';
+    let typedOpacity = 1;
+    let placeholderOpacity = 0;
+
+    if (t > HOLD_END && t <= TYPE_FADE_END) {
+      typedOpacity = Math.max(0, 1 - (t - HOLD_END) / (TYPE_FADE_END - HOLD_END));
+    } else if (t > TYPE_FADE_END) {
+      typedOpacity = 0;
+      placeholderOpacity = Math.min(1, (t - TYPE_FADE_END) / (PLACEHOLDER_FADE_END - TYPE_FADE_END));
+    }
+
+    placeholder.style.opacity = String(placeholderOpacity);
+    typed.style.opacity = String(typedOpacity);
+    typed.innerHTML =
+      line(BRANCH) +
+      line('') +
+      line(BODY, caretHtml);
+    afterCaption.textContent = t > HOLD_END
+      ? 'The same field, still empty.'
+      : 'Ready to commit.';
+  }
+
+  if (params.get('mode') === 'after') {
+    placeholder.style.opacity = '0';
+    typed.style.opacity = '1';
+    typed.innerHTML =
+      line(BRANCH) +
+      line('') +
+      line('', caret());
+    afterCaption.textContent = 'Subject and caret are in place.';
+  }
+</script>
+</body>
+</html>

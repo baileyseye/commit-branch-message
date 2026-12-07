@@ -146,11 +146,21 @@ Install Plugin from Disk...** and check that the plugin works before uploading.
    plugins.
 7. Submit the plugin for review.
 
-The plugin description supports HTML. The ASCII diagrams are already embedded in
-`plugin.xml` and in `MARKETPLACE.md`, so no screenshots are required. Optionally,
-upload `docs/marketplace/how-it-works-1200x760.png` to the **Media** section: it
-is a 1200 × 760 symbol-based diagram, not a screenshot, and matches the
-description.
+The plugin description supports HTML. It contains a static preview loaded from
+the GitHub raw URL
+`https://raw.githubusercontent.com/baileyseye/commit-branch-message/main/docs/marketplace/before-after-1200x760.png`,
+so push that file to `main` before pasting the description or uploading a new
+version. If the description is edited in the Marketplace UI, keep the image URL
+pointing to `main`, and set **Always use the description from the plugin page**
+in the General Information section so the next upload does not overwrite it.
+
+The Media section is separate. Upload `docs/marketplace/before-after.gif`
+(1200 × 760, 7.5 s, loops) as the first screenshot, then
+`docs/marketplace/before-after-1200x760.png` as a static fallback. The GIF shows
+the empty field, the branch name being inserted, the caret on the body line, and
+a short commit body being typed; the static PNG is used in the description and
+stays readable in the IDE plugin manager, where embedded remote images may not
+load.
 
 ## 6. Review and approval
 

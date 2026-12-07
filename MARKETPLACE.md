@@ -29,6 +29,9 @@ Marketplace page can also use the description from the plugin archive. If the
 Marketplace editor renders HTML instead of Markdown, use the description already
 packaged in the plugin and leave the field untouched.
 
+The preview image is loaded from the `main` branch, so push
+`docs/marketplace/before-after-1200x760.png` before pasting the description.
+
 ---
 
 Prefills commit messages with the current Git branch name.
@@ -36,24 +39,11 @@ Prefills commit messages with the current Git branch name.
 When you open the Commit tool window, the subject already contains the current
 branch, the mandatory blank line is in place, and the caret is on the body line.
 
-```text
-Before                          After opening Commit
-┌──────────────────────┐        ┌──────────────────────────────┐
-│ Commit Message       │        │ Commit Message               │
-├──────────────────────┤        ├──────────────────────────────┤
-│                      │        │ feature/JIRA-123-login       │
-│                      │  ───►  │                              │
-│                      │        │ ▌                            │
-└──────────────────────┘        └──────────────────────────────┘
-```
+<img src="https://raw.githubusercontent.com/baileyseye/commit-branch-message/main/docs/marketplace/before-after-1200x760.png" width="800" alt="Before: an empty commit message. After opening Commit: the current branch is the subject, a blank line follows, and the caret is on the body line.">
 
-The generated message is:
-
-```text
-feature/JIRA-123-login   ← subject: the current branch
-                         ← blank line required by Git
-▌                        ← caret is here, ready for the commit body
-```
+The branch name is offered once per branch. After that the message belongs to
+you: what you type, or the fact that you cleared it, is remembered per branch and
+restored when you switch back.
 
 ### Features
 
@@ -110,15 +100,37 @@ MIT.
 - Plugin logo (light theme): `src/main/resources/META-INF/pluginIcon.svg`
 - Plugin logo (dark theme): `src/main/resources/META-INF/pluginIcon_dark.svg`
 - Store logo: `docs/marketplace/logo-512.png`, `logo-80.png`, `logo-40.png`
-- Feature preview for the Media section:
-  `docs/marketplace/how-it-works-1200x760.png`
+- Animated demo for the Media section: `docs/marketplace/before-after.gif`
+  (1200 × 760, 7.5 s, loops)
+- Static version for the description: `docs/marketplace/before-after-1200x760.png`
 - Regenerate logos: `.\scripts\generate-marketplace-logo.ps1`
-- Regenerate the feature preview: `.\scripts\generate-marketplace-preview.ps1`
+- Regenerate the demo and the static preview:
+  `.\scripts\generate-marketplace-preview.ps1`
+
+The preview script needs Google Chrome (or Microsoft Edge), Python 3 with
+Pillow, and network access on the first run: the fonts are downloaded once into
+`build/marketplace-preview/fonts`.
 
 The plugin logo is packaged automatically. It does not need a separate upload.
-The feature preview is a 1200 × 760 image built from the same ASCII diagram as
-the description. It is not a screenshot: it shows exactly how the commit message
-is filled and stays readable at any size.
+
+The preview is a designed diagram, not a raw IDE screenshot. It shows the exact
+message the plugin produces: the current branch as the subject, the blank line
+required by Git, and the caret on the body line. The GIF adds the one thing a
+static image cannot: the empty field, the branch name being inserted, the caret
+settling on line 3, and a short commit body being typed.
+
+### Media upload
+
+1. Open the plugin admin page → **Media** → **Add screenshot**.
+2. Upload `docs/marketplace/before-after.gif` first. Keep the original 1200 × 760
+   size; do not crop it.
+3. Add `docs/marketplace/before-after-1200x760.png` as a static fallback.
+4. Use the same PNG in the description with `width="800"` as shown above. Do not
+   embed the GIF in the description: Marketplace shows a GIF in Media, while the
+   description is also rendered inside the IDE, where a static image is safer.
+
+JetBrains recommends 1200 × 760 screenshots and allows GIF for actions, so both
+files use that size.
 
 ## Upload settings
 

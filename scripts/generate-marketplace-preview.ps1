@@ -1,133 +1,185 @@
-Add-Type -AssemblyName System.Drawing
-
-$root = Split-Path -Parent $PSScriptRoot
-$outFile = Join-Path $root "docs/marketplace/how-it-works-1200x760.png"
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outFile) | Out-Null
-
-$width = 1200
-$height = 760
-$bmp = New-Object System.Drawing.Bitmap($width, $height)
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-
-$background = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-    (New-Object System.Drawing.PointF(0, 0)),
-    (New-Object System.Drawing.PointF($width, $height)),
-    [System.Drawing.ColorTranslator]::FromHtml("#20252B"),
-    [System.Drawing.ColorTranslator]::FromHtml("#15181C"))
-$g.FillRectangle($background, 0, 0, $width, $height)
-
-$green = [System.Drawing.ColorTranslator]::FromHtml("#21D789")
-$white = [System.Drawing.ColorTranslator]::FromHtml("#F2F4F7")
-$gray = [System.Drawing.ColorTranslator]::FromHtml("#AEB6C2")
-$muted = [System.Drawing.ColorTranslator]::FromHtml("#7D8792")
-$line = [System.Drawing.ColorTranslator]::FromHtml("#343A41")
-
-function New-BoxLines {
-    param([string]$Title, [string[]]$Body, [int]$InnerWidth)
-
-    $h = [char]0x2500
-    $v = [char]0x2502
-    $tl = [char]0x250C
-    $tr = [char]0x2510
-    $bl = [char]0x2514
-    $br = [char]0x2518
-    $ml = [char]0x251C
-    $mr = [char]0x2524
-
-    $horizontal = [string]$h * $InnerWidth
-    $lines = New-Object System.Collections.Generic.List[string]
-    $lines.Add($tl + $horizontal + $tr)
-    $lines.Add($v + " " + $Title.PadRight($InnerWidth - 1) + $v)
-    $lines.Add($ml + $horizontal + $mr)
-    foreach ($row in $Body) {
-        $lines.Add($v + " " + $row.PadRight($InnerWidth - 1) + $v)
-    }
-    $lines.Add($bl + $horizontal + $br)
-    return $lines.ToArray()
-}
-
-$titleFont = New-Object System.Drawing.Font("Segoe UI", 40, [System.Drawing.FontStyle]::Bold)
-$subtitleFont = New-Object System.Drawing.Font("Segoe UI", 20, [System.Drawing.FontStyle]::Regular)
-$labelFont = New-Object System.Drawing.Font("Segoe UI", 21, [System.Drawing.FontStyle]::Bold)
-$monoFont = New-Object System.Drawing.Font("Cascadia Mono", 18, [System.Drawing.FontStyle]::Regular)
-$footerFont = New-Object System.Drawing.Font("Segoe UI", 18, [System.Drawing.FontStyle]::Regular)
-
-$titleBrush = New-Object System.Drawing.SolidBrush($white)
-$subtitleBrush = New-Object System.Drawing.SolidBrush($gray)
-$labelBrush = New-Object System.Drawing.SolidBrush($gray)
-$monoBrush = New-Object System.Drawing.SolidBrush($white)
-$greenBrush = New-Object System.Drawing.SolidBrush($green)
-$mutedBrush = New-Object System.Drawing.SolidBrush($muted)
-$linePen = New-Object System.Drawing.Pen($line, 2)
-
-$g.DrawString("Branch Commit Message", $titleFont, $titleBrush, 80, 48)
-$g.DrawString("Prefills commit messages with the current Git branch name.", $subtitleFont, $subtitleBrush, 82, 112)
-$g.DrawLine($linePen, 80, 162, 1120, 162)
-
-$g.DrawString("Before", $labelFont, $labelBrush, 80, 188)
-$g.DrawString("After opening Commit", $labelFont, $labelBrush, 620, 188)
-
-$leftLines = New-BoxLines "Commit Message" @("", "", "", "") 22
-$rightLines = New-BoxLines "Commit Message" @("feature/JIRA-123-login", "", "|", "") 30
-
-$lineHeight = 27
-$leftX = 80
-$rightX = 600
-$boxY = 236
-
-for ($i = 0; $i -lt $leftLines.Length; $i++) {
-    $g.DrawString($leftLines[$i], $monoFont, $monoBrush, $leftX, $boxY + ($i * $lineHeight))
-}
-
-for ($i = 0; $i -lt $rightLines.Length; $i++) {
-    $brush = if ($rightLines[$i] -match "feature/JIRA-123-login") { $greenBrush }
-             elseif ($rightLines[$i].Contains("|")) { $greenBrush }
-             else { $monoBrush }
-    $g.DrawString($rightLines[$i], $monoFont, $brush, $rightX, $boxY + ($i * $lineHeight))
-}
-
-$g.DrawString("-->", $monoFont, $greenBrush, 482, ($boxY + (3 * $lineHeight)))
-
-$g.DrawString("Generated message", $labelFont, $labelBrush, 80, 486)
-
-$resultLines = @(
-    "feature/JIRA-123-login   <- subject: the current branch",
-    "                         <- blank line required by Git",
-    "|                        <- caret is here, ready for the body"
+param(
+    [int]$FrameStepMs = 80,
+    [switch]$SkipGif
 )
 
-$resultY = 542
-for ($i = 0; $i -lt $resultLines.Length; $i++) {
-    $brush = if ($resultLines[$i] -match "^feature/") { $greenBrush }
-             elseif ($resultLines[$i].StartsWith("|")) { $greenBrush }
-             else { $monoBrush }
-    $g.DrawString($resultLines[$i], $monoFont, $brush, 80, $resultY + ($i * $lineHeight))
+$ErrorActionPreference = "Stop"
+
+$root = Split-Path -Parent $PSScriptRoot
+$work = Join-Path $root "build/marketplace-preview"
+$framesDir = Join-Path $work "frames"
+$fontDir = Join-Path $work "fonts"
+$docsDir = Join-Path $root "docs/marketplace"
+$template = Join-Path $PSScriptRoot "marketplace/preview.html"
+$gifBuilder = Join-Path $PSScriptRoot "marketplace/build_gif.py"
+$logo = Join-Path $docsDir "logo-40.png"
+$staticOut = Join-Path $docsDir "before-after-1200x760.png"
+$gifOut = Join-Path $docsDir "before-after.gif"
+
+New-Item -ItemType Directory -Force -Path $work, $framesDir, $fontDir, $docsDir | Out-Null
+
+function Find-Executable {
+    param([string[]]$Candidates, [string]$Name)
+
+    foreach ($candidate in $Candidates) {
+        if ($candidate -and (Test-Path $candidate)) {
+            return $candidate
+        }
+    }
+
+    throw "Cannot find $Name. Install Google Chrome or Microsoft Edge and rerun the script."
 }
 
-$g.DrawLine($linePen, 80, 678, 1120, 678)
-$g.DrawString("Works in the Commit tool window and the classic commit dialog.", $footerFont, $mutedBrush, 80, 696)
-$footerRight = "No configuration required."
-$footerSize = $g.MeasureString($footerRight, $footerFont)
-$g.DrawString($footerRight, $footerFont, $greenBrush, (1120 - $footerSize.Width), 696)
+$chrome = Find-Executable -Name "Google Chrome" -Candidates @(
+    (Join-Path $env:ProgramFiles "Google\Chrome\Application\chrome.exe"),
+    (Join-Path ${env:ProgramFiles(x86)} "Google\Chrome\Application\chrome.exe"),
+    (Join-Path $env:ProgramFiles "Microsoft\Edge\Application\msedge.exe"),
+    (Join-Path ${env:ProgramFiles(x86)} "Microsoft\Edge\Application\msedge.exe")
+)
 
-$bmp.Save($outFile, [System.Drawing.Imaging.ImageFormat]::Png)
+$python = $null
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    $candidate = & py -3 -c "import sys; print(sys.executable)" 2>$null
+    if ($LASTEXITCODE -eq 0 -and $candidate) {
+        $python = $candidate.Trim()
+    }
+}
+if (-not $python) {
+    $candidate = Get-Command python -ErrorAction SilentlyContinue
+    if ($candidate) {
+        $python = $candidate.Source
+    }
+}
+if (-not $python) {
+    throw "Python 3 is required to build the GIF. Install it and rerun the script."
+}
 
-$linePen.Dispose()
-$mutedBrush.Dispose()
-$greenBrush.Dispose()
-$monoBrush.Dispose()
-$labelBrush.Dispose()
-$subtitleBrush.Dispose()
-$titleBrush.Dispose()
-$footerFont.Dispose()
-$monoFont.Dispose()
-$labelFont.Dispose()
-$subtitleFont.Dispose()
-$titleFont.Dispose()
-$background.Dispose()
-$g.Dispose()
-$bmp.Dispose()
+if (-not $SkipGif) {
+    & $python -c "import PIL" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Pillow is required to build the GIF. Run: py -3 -m pip install pillow"
+    }
+}
 
-Write-Host "Generated $outFile"
+function Get-GoogleFont {
+    param([string]$Family, [int]$Weight, [string]$FileName)
+
+    $target = Join-Path $fontDir $FileName
+    if (Test-Path $target) {
+        return
+    }
+
+    $cssUrl = "https://fonts.googleapis.com/css2?family=${Family}:wght@$Weight&display=swap"
+    $css = (Invoke-WebRequest -UseBasicParsing -Uri $cssUrl -UserAgent "Mozilla/4.0").Content
+    $match = [regex]::Match($css, 'src:\s*url\((https://[^)]+?\.(?:ttf|woff2))\)')
+    if (-not $match.Success) {
+        throw "Cannot resolve the $Family $Weight font URL"
+    }
+
+    Invoke-WebRequest -UseBasicParsing -Uri $match.Groups[1].Value -OutFile $target
+}
+
+Get-GoogleFont -Family "Inter" -Weight 400 -FileName "Inter-Regular.ttf"
+Get-GoogleFont -Family "Inter" -Weight 500 -FileName "Inter-Medium.ttf"
+Get-GoogleFont -Family "Inter" -Weight 600 -FileName "Inter-SemiBold.ttf"
+Get-GoogleFont -Family "Roboto+Mono" -Weight 400 -FileName "RobotoMono-Regular.ttf"
+Get-GoogleFont -Family "Roboto+Mono" -Weight 500 -FileName "RobotoMono-Medium.ttf"
+
+Copy-Item $template (Join-Path $work "preview.html") -Force
+Copy-Item $logo (Join-Path $work "logo-40.png") -Force
+
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$listener.Start()
+$port = $listener.LocalEndpoint.Port
+$listener.Stop()
+$baseUrl = "http://127.0.0.1:$port/preview.html"
+
+$profileDir = Join-Path $work "chrome-profile"
+Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue
+
+$server = Start-Process -FilePath $python `
+    -ArgumentList @("-m", "http.server", $port, "--bind", "127.0.0.1") `
+    -WorkingDirectory $work -PassThru -WindowStyle Hidden
+
+function Invoke-Screenshot {
+    param([string]$Url, [string]$OutFile)
+
+    $arguments = @(
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--force-device-scale-factor=1",
+        "--window-size=1200,760",
+        "--disable-extensions",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-background-networking",
+        "--user-data-dir=$profileDir",
+        "--screenshot=$OutFile",
+        $Url
+    )
+
+    # Chrome reports the written file on stderr; do not let PowerShell treat that
+    # as a terminating NativeCommandError.
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $chrome @arguments 2>$null | Out-Null
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+
+    if (-not (Test-Path $OutFile) -or (Get-Item $OutFile).Length -lt 10000) {
+        throw "Chrome did not render $Url"
+    }
+}
+
+try {
+    $ready = $false
+    for ($attempt = 0; $attempt -lt 40; $attempt++) {
+        Start-Sleep -Milliseconds 250
+        try {
+            $response = Invoke-WebRequest -UseBasicParsing -Uri $baseUrl -TimeoutSec 1
+            if ($response.StatusCode -eq 200) {
+                $ready = $true
+                break
+            }
+        } catch {
+        }
+    }
+    if (-not $ready) {
+        throw "The preview server did not start on port $port"
+    }
+
+    if (-not $SkipGif) {
+        Write-Host "Rendering frames..."
+        Get-ChildItem $framesDir -Filter "frame-*.png" -ErrorAction SilentlyContinue | Remove-Item -Force
+        for ($time = 0; $time -lt 7500; $time += $FrameStepMs) {
+            $frame = Join-Path $framesDir ("frame-{0:D4}.png" -f $time)
+            Invoke-Screenshot -Url "$baseUrl`?t=$time" -OutFile $frame
+        }
+    }
+
+    Write-Host "Rendering the static preview..."
+    $staticTmp = Join-Path $work "before-after-1200x760.png"
+    Invoke-Screenshot -Url "$baseUrl`?mode=after" -OutFile $staticTmp
+    Copy-Item $staticTmp $staticOut -Force
+
+    if (-not $SkipGif) {
+        Write-Host "Assembling the GIF..."
+        & $python $gifBuilder --frames $framesDir --out $gifOut --step $FrameStepMs
+        if ($LASTEXITCODE -ne 0) {
+            throw "GIF assembly failed"
+        }
+    }
+} finally {
+    if ($server -and -not $server.HasExited) {
+        Stop-Process -Id $server.Id -Force
+    }
+    Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue
+}
+
+Write-Host "Static preview: $staticOut"
+if (-not $SkipGif) {
+    Write-Host "Animated preview: $gifOut"
+}

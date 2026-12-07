@@ -9,24 +9,15 @@
         <p>When you open the Commit tool window, the subject already contains the current
         branch, the mandatory blank line is in place, and the caret is on the body line.</p>
 
-        <pre>
-Before                          After opening Commit
-┌──────────────────────┐        ┌──────────────────────────────┐
-│ Commit Message       │        │ Commit Message               │
-├──────────────────────┤        ├──────────────────────────────┤
-│                      │        │ feature/JIRA-123-login       │
-│                      │  ───►  │                              │
-│                      │        │ ▌                            │
-└──────────────────────┘        └──────────────────────────────┘
-        </pre>
+        <p>
+            <img src="https://raw.githubusercontent.com/baileyseye/commit-branch-message/main/docs/marketplace/before-after-1200x760.png"
+                 width="800"
+                 alt="Before: an empty commit message. After opening Commit: the current branch is the subject, a blank line follows, and the caret is on the body line.">
+        </p>
 
-        <p>The generated message is:</p>
-
-        <pre>
-feature/JIRA-123-login   ← subject: the current branch
-                         ← blank line required by Git
-▌                        ← caret is here, ready for the commit body
-        </pre>
+        <p>The branch name is offered once per branch. After that the message belongs to
+        you: what you type, or the fact that you cleared it, is remembered per branch and
+        restored when you switch back.</p>
 
         <p>Features:</p>
         <ul>
