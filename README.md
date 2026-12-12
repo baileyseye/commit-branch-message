@@ -1,5 +1,13 @@
 # Branch Commit Message
 
+**[English](README.md)** · [Русский](README.ru.md)
+
+<p align="left">
+  <a href="https://github.com/baileyseye/commit-branch-message/actions/workflows/build.yml"><img src="https://github.com/baileyseye/commit-branch-message/actions/workflows/build.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+  <img src="https://img.shields.io/badge/Java-21%2B-orange?logo=openjdk&logoColor=white" alt="Java 21+">
+</p>
+
 <p align="center">
   <img src="docs/marketplace/logo-512.png" width="128" height="128" alt="Branch Commit Message logo">
 </p>
