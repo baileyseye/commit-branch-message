@@ -28,8 +28,8 @@ receives only the branch name as the subject; the platform trims the trailing
 blank line.
 
 The plugin offers the branch name only once, when you first open Commit on a
-branch. After that the message belongs to you: what you type — or the fact that
-you cleared it — is remembered per branch and restored when you switch back.
+branch. After that the message belongs to you: what you type (or the fact that
+you cleared it) is remembered per branch and restored when you switch back.
 
 ## Features
 
